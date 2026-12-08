@@ -106,6 +106,8 @@ Since v14, `_var.js` is `_init.js`; update old imports. No compatibility alias e
 
 `_lang.js` chooses document `?lang=`, route queries, cookie, `localStorage.APP_LANG`, browser language, then `es`. It persists the choice and updates `<html lang>`. Dictionaries use dotted keys such as `nav.home`; `byCommon.LANG_PATH` overrides their location. The demo uses application-relative `/lang`.
 
+For a sidebar submenu, use a Bootstrap collapse button with `type="button"`, `aria-controls` and `data-bs-target` pointing to the same panel. Add `data-by-submenu="flyout"` to that button to open its list beside it on wide screens. Use the same markup inside a panel for another level, giving each panel a unique ID. Bootstrap handles the same slide and expanded state in both positions. Narrow screens and browsers without CSS anchor positioning or popovers use the inline accordion. `byCommon.init()` enhances page fragments. Call `byCommon.initSubmenus()` after inserting menu buttons dynamically.
+
 ## Navigation
 
 - Fragments use GET. Route values override `/$/` parameters, which override queries; `DATA` overrides the legacy `POST` alias from initial routing onward.
