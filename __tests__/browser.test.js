@@ -1,3 +1,10 @@
+/*
+ * File: __tests__/browser.test.js
+ * Desc: Checks browser interactions for spa.js.
+ * Deps: node:test, node:assert/strict, node:fs, node:path, node:http, playwright, ./parity-source, jQuery, bySPA, byCommon, Bootstrap.
+ * Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+ */
+
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

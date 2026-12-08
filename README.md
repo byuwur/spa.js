@@ -1,5 +1,12 @@
 # byuwur/spa.js
 
+<!--
+  File: README.md
+  Desc: Introduces byuwur/spa.js and documents its usage and setup.
+  Deps: None.
+  Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+-->
+
 A static single-page application framework with jQuery page/component loading, hash or path routing, translations, shared UI, and utility helpers.
 
 ![SPA.js demo preview](prev.jpg)

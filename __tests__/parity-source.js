@@ -1,3 +1,10 @@
+/*
+ * File: __tests__/parity-source.js
+ * Desc: Provides shared parity source fixtures for the test suite.
+ * Deps: node:fs, node:path, node:child_process.
+ * Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+ */
+
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
