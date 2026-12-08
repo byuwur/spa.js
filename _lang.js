@@ -44,7 +44,7 @@
     $(root)
       .find(selector)
       .addBack(selector)
-      .each((_, element) => callback(element));
+      .each((_, element) => callback($(element)));
   }
 
   /**
@@ -108,42 +108,42 @@
    */
   function applyLanguage(root = document, strings = byCommon.LANG_STRINGS) {
     byCommon.LANG_STRINGS = strings || {};
-    eachMatching(root, "[data-i18n]", function (element) {
-      const key = element.getAttribute("data-i18n");
-      element.textContent = byCommon.getLangString(key, element.textContent);
+    eachMatching(root, "[data-i18n]", function ($element) {
+      const key = $element.attr("data-i18n");
+      $element.text(byCommon.getLangString(key, $element.text()));
     });
-    eachMatching(root, "[data-i18n-html]", function (element) {
-      const key = element.getAttribute("data-i18n-html");
+    eachMatching(root, "[data-i18n-html]", function ($element) {
+      const key = $element.attr("data-i18n-html");
       // HTML translations must come from trusted application dictionaries.
-      element.innerHTML = byCommon.getLangString(key, element.innerHTML);
+      $element.prop("innerHTML", byCommon.getLangString(key, $element.html()));
     });
-    eachMatching(root, "[data-i18n-title]", function (element) {
-      const key = element.getAttribute("data-i18n-title");
-      const value = byCommon.getLangString(key, element.getAttribute("title") || "");
-      element.setAttribute("title", value);
-      if (element.hasAttribute("data-bs-toggle")) element.setAttribute("data-bs-title", value);
+    eachMatching(root, "[data-i18n-title]", function ($element) {
+      const key = $element.attr("data-i18n-title");
+      const value = byCommon.getLangString(key, $element.attr("title") || "");
+      $element.attr("title", value);
+      if ($element.is("[data-bs-toggle]")) $element.attr("data-bs-title", value);
       if (typeof byCommon.initBootstrap === "function")
         byCommon.initBootstrap({
           showWarn: false,
           tooltipsOnly: true,
-          root: element,
+          root: $element[0],
           refreshTooltips: true
         });
     });
-    eachMatching(root, "[data-i18n-label]", function (element) {
-      const key = element.getAttribute("data-i18n-label");
-      const value = byCommon.getLangString(key, element.getAttribute("aria-label") || element.getAttribute("title") || "");
-      element.setAttribute("aria-label", value);
+    eachMatching(root, "[data-i18n-label]", function ($element) {
+      const key = $element.attr("data-i18n-label");
+      const value = byCommon.getLangString(key, $element.attr("aria-label") || $element.attr("title") || "");
+      $element.attr("aria-label", value);
     });
-    eachMatching(root, "[data-i18n-alt]", function (element) {
-      const key = element.getAttribute("data-i18n-alt");
-      const value = byCommon.getLangString(key, element.getAttribute("alt") || "");
-      element.setAttribute("alt", value);
+    eachMatching(root, "[data-i18n-alt]", function ($element) {
+      const key = $element.attr("data-i18n-alt");
+      const value = byCommon.getLangString(key, $element.attr("alt") || "");
+      $element.attr("alt", value);
     });
-    eachMatching(root, "[data-i18n-route]", function (element) {
-      const key = element.getAttribute("data-i18n-route");
+    eachMatching(root, "[data-i18n-route]", function ($element) {
+      const key = $element.attr("data-i18n-route");
       const route = byCommon.getLangString(key, "").replace(/^\/+/, "");
-      if (route) element.setAttribute("href", `#/${route}`);
+      if (route) $element.attr("href", `#/${route}`);
     });
     if (typeof byCommon.initBootstrap === "function") byCommon.initBootstrap({ showWarn: false, tooltipsOnly: true, root });
     document.dispatchEvent(
@@ -185,8 +185,7 @@
     bySPA.APP_LANG = normalized;
     byStorage.setItem("APP_LANG", normalized);
     set_cookie("lang", normalized);
-    document.documentElement.setAttribute("lang", normalized);
-    document.documentElement.setAttribute("dir", "ltr");
+    $(document.documentElement).attr({ lang: normalized, dir: "ltr" });
     return normalized;
   };
 
