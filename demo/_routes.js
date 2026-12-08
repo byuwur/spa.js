@@ -76,7 +76,7 @@
     [`/${ROUTE_JSON}`]: { URI: `/json.example.html`, ...ROOT_COMPONENTS },
     [`/${ROUTE_MD}`]: { URI: `/md.example.html`, ...ROOT_COMPONENTS },
     [`/${ROUTE_KIT}`]: {
-      URI: "/kit.example.html",
+      URI: "/kit.html",
       ...ROOT_COMPONENTS,
       METADATA: {
         title: "UI Kit | SPA.js",
