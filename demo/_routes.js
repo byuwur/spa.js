@@ -21,8 +21,7 @@
   const ROUTE_HOME_JA = "ja/home";
   const ROUTE_PAGE_JA = "ja/page";
   const ROUTE_VIDEO = "video";
-  const ROUTE_JSON = "json";
-  const ROUTE_MD = "md";
+  const ROUTE_DOTVIEW = "dotview";
   const ROUTE_WEBSOCKET = "socket";
   const ROUTE_PDF = "pdf";
   const ROUTE_KIT = "kit";
@@ -73,8 +72,6 @@
     [`/${ROUTE_PAGE_EN}`]: { URI: `/page.example.html`, GET: { lang: "en" }, ...ROOT_COMPONENTS },
     [`/${ROUTE_PAGE_JA}`]: { URI: `/page.example.html`, GET: { lang: "ja" }, ...ROOT_COMPONENTS },
     [`/${ROUTE_VIDEO}`]: { URI: `/video.example.html`, ...ROOT_COMPONENTS },
-    [`/${ROUTE_JSON}`]: { URI: `/json.example.html`, ...ROOT_COMPONENTS },
-    [`/${ROUTE_MD}`]: { URI: `/md.example.html`, ...ROOT_COMPONENTS },
     [`/${ROUTE_KIT}`]: {
       URI: "/kit.html",
       ...ROOT_COMPONENTS,
@@ -82,6 +79,15 @@
         title: "UI Kit | SPA.js",
         description: "Explore the controls, layouts and themes included with SPA.js.",
         canonical: "https://byuwur.co/spa.js/demo/kit/"
+      }
+    },
+    [`/${ROUTE_DOTVIEW}`]: {
+      URI: "/dotview.html",
+      ...ROOT_COMPONENTS,
+      METADATA: {
+        title: "dotview | SPA.js",
+        description: "Try the eight .view libraries and the Markdown editor.",
+        canonical: "https://byuwur.co/spa.js/demo/dotview/"
       }
     },
     [`/${ROUTE_PDF}`]: { FILE: `/img/pdf/sample.pdf` }
