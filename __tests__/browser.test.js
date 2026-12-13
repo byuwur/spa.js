@@ -223,7 +223,7 @@ test("local HTML and CSRF utilities work without jQuery or SPA initialization", 
   await page.goto("https://utilities.test/");
   await page.addScriptTag({ path: path.join(__dirname, "../_functions.js") });
   const result = await page.evaluate(() => {
-    const escaped = [escape_html(/* HTML */ `<img src="x" onerror="alert(1)" />&`), escape_html(null), escape_html(undefined), escape_html(0), escape_html(false), escape_html("Caf\u00e9 \u{1f600}")];
+    const escaped = [escape_html('<img src="x" onerror="alert(1)" />&'), escape_html(null), escape_html(undefined), escape_html(0), escape_html(false), escape_html("Caf\u00e9 \u{1f600}")];
     sessionStorage.setItem("CSRF_TOKEN", "stored-token");
     const meta = document.createElement("meta");
     meta.name = "csrf-token";
