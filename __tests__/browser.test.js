@@ -40,17 +40,17 @@ test.before(async () => {
       }
     }
     res.setHeader("Content-Type", "text/html");
-    res.end(
-      /* HTML */ `<!doctype html>
-        <html>
-          <head></head>
-          <body>
-            <main id="spa-content"></main>
-            <div id="spa-loader"></div>
-            <div id="section">Section</div>
-          </body>
-        </html>`
-    );
+    res.end(/* HTML */ `
+      <!doctype html>
+      <html>
+        <head></head>
+        <body>
+          <main id="spa-content"></main>
+          <div id="spa-loader"></div>
+          <div id="section">Section</div>
+        </body>
+      </html>
+    `);
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   origin = `http://127.0.0.1:${server.address().port}`;
@@ -70,7 +70,10 @@ test("privacy links and buttons reopen one panel without changing consent or the
   await page.route(url, (route) =>
     route.fulfill({
       contentType: "text/html",
-      body: /* HTML */ `<a href="#cookie-controls">Cookies</a><button data-target="#privacy-controls">Preferences</button>`
+      body: /* HTML */ `
+        <a href="#cookie-controls">Cookies</a>
+        <button data-target="#privacy-controls">Preferences</button>
+      `
     })
   );
   await page.goto(url + "#privacy-controls");
@@ -134,11 +137,13 @@ test("closing the themed banner persists across hosts without recording consent"
   await context.route("https://*.example.test/**", (route) =>
     route.fulfill({
       contentType: "text/html",
-      body: /* HTML */ `<html lang="en" data-bs-theme="light">
-        <body>
-          <a href="#privacy-controls">Manage privacy</a>
-        </body>
-      </html>`
+      body: /* HTML */ `
+        <html lang="en" data-bs-theme="light">
+          <body>
+            <a href="#privacy-controls">Manage privacy</a>
+          </body>
+        </html>
+      `
     })
   );
   const page = await context.newPage();
@@ -216,8 +221,11 @@ test("local HTML and CSRF utilities work without jQuery or SPA initialization", 
   await page.route("https://utilities.test/**", (route) =>
     route.fulfill({
       contentType: "text/html",
-      body: /* HTML */ `<!doctype html><head></head>
-        <body></body>`
+      body: /* HTML */ `
+        <!doctype html>
+        <head></head>
+        <body></body>
+      `
     })
   );
   await page.goto("https://utilities.test/");
@@ -283,7 +291,13 @@ async function openApp(route = "/known", options = {}) {
       requests.push(config.url);
       requestEvents.push(events.map((event) => event.type));
       const result = $.Deferred();
-      setTimeout(() => result.resolve(/* HTML */ `<p id="rendered">Loaded</p>`), 0);
+      setTimeout(
+        () =>
+          result.resolve(/* HTML */ `
+            <p id="rendered">Loaded</p>
+          `),
+        0
+      );
       return result.promise();
     };
     for (const type of ["bySPA:before-unload", "bySPA:load", "bySPA:error"]) document.addEventListener(type, (event) => events.push({ type, ...event.detail }));
@@ -312,15 +326,17 @@ test("sidebar selection follows the loaded route and respects the app's current 
   const states = await page.evaluate(async () => {
     document.body.insertAdjacentHTML(
       "beforeend",
-      /* HTML */ `<nav id="bywr-sidebar">
-        <div class="bywr-sidebar-options">
-          <a class="bywr-sidebar-option" href="https://outside.test/known">Outside</a>
-          <a class="bywr-sidebar-option" href="/app/known" download>Download</a>
-          <a class="bywr-sidebar-option" href="/app/known/">Known</a>
-          <a class="bywr-sidebar-option" href="#/configured">Next</a>
-        </div>
-        <a class="bywr-sidebar-option" href="/app/known">Language</a>
-      </nav>`
+      /* HTML */ `
+        <nav id="bywr-sidebar">
+          <div class="bywr-sidebar-options">
+            <a class="bywr-sidebar-option" href="https://outside.test/known">Outside</a>
+            <a class="bywr-sidebar-option" href="/app/known" download>Download</a>
+            <a class="bywr-sidebar-option" href="/app/known/">Known</a>
+            <a class="bywr-sidebar-option" href="#/configured">Next</a>
+          </div>
+          <a class="bywr-sidebar-option" href="/app/known">Language</a>
+        </nav>
+      `
     );
     const selected = () =>
       $("#bywr-sidebar .active")
@@ -371,7 +387,9 @@ test("route metadata overrides shell defaults and releases them on the next navi
     bySPA.ROUTES["/late"] = { URI: "/late-fragment", METADATA: { title: "Late" } };
     const superseded = bySPA.load("/late");
     await bySPA.load("/known");
-    slow.resolve(/* HTML */ `<p>Late fragment</p>`);
+    slow.resolve(/* HTML */ `
+      <p>Late fragment</p>
+    `);
     await superseded;
     $.ajax = () => $.Deferred().reject({ status: 500 }, "error", "test").promise();
     await bySPA.load("/kit");
@@ -459,7 +477,9 @@ test("stale failures cannot notify, replace content, or hide a newer loader", { 
       const older = bySPA.load("/known");
       const newer = bySPA.load("/configured");
       if (completeNewerFirst) {
-        pending[1].resolve(/* HTML */ `<p id="current">Current route</p>`);
+        pending[1].resolve(/* HTML */ `
+          <p id="current">Current route</p>
+        `);
         await newer;
       }
       const before = { html: $("#spa-content").html(), loader: $("#spa-loader").css("display") };
@@ -467,7 +487,9 @@ test("stale failures cannot notify, replace content, or hide a newer loader", { 
       await older;
       const after = { html: $("#spa-content").html(), loader: $("#spa-loader").css("display") };
       if (!completeNewerFirst) {
-        pending[1].resolve(/* HTML */ `<p id="current">Current route</p>`);
+        pending[1].resolve(/* HTML */ `
+          <p id="current">Current route</p>
+        `);
         await newer;
       }
       return { before, after, events, current: document.getElementById("current")?.textContent };
@@ -702,7 +724,10 @@ test("theme changes share text colors while backgrounds and the switch move", as
   await page.setContent(/* HTML */ `
     <main data-bs-theme="light" class="text-body">
       <button class="theme-toggle" aria-pressed="false"></button>
-      <section class="bg-body"><span>Title</span><span class="text-body-secondary">Detail</span></section>
+      <section class="bg-body">
+        <span>Title</span>
+        <span class="text-body-secondary">Detail</span>
+      </section>
     </main>
   `);
   await loadCommonStyles(page);
@@ -859,11 +884,17 @@ test("sidebar borders identify the current page and hover keeps link and icon co
     <nav class="bywr-sidebar bywr-sidebar-expanded bywr-accordion text-white">
       <div class="bywr-sidebar-options">
         <a class="bywr-sidebar-option active" href="#home">Home</a>
-        <a class="bywr-sidebar-option" href="#kit"><i>+</i><span>UI Kit</span></a>
+        <a class="bywr-sidebar-option" href="#kit">
+          <i>+</i>
+          <span>UI Kit</span>
+        </a>
       </div>
     </nav>
     <main style="margin-left: 22rem">
-      <a href="#custom" style="color: teal"><i style="color: coral">+</i>Custom</a>
+      <a href="#custom" style="color: teal">
+        <i style="color: coral">+</i>
+        Custom
+      </a>
       <a href="#light" class="link-light text-decoration-underline">Light</a>
       <a href="#primary" class="text-primary link">Primary</a>
       <a href="#white" class="text-white">White</a>
