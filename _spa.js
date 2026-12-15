@@ -333,46 +333,6 @@
     return { path, url, uri, file: route?.FILE, get, post, component: route?.COMPONENT, metadata };
   }
 
-  // Clicks and sidebar selection use the same application URL, including the mount.
-  function linkURL(link) {
-    if ((link.target && link.target !== "_self") || $(link).is('[download], [custom-folder="true"]')) return null;
-    const href = $(link).attr("href");
-    if (!href || href.startsWith("javascript:")) return null;
-    if (href.startsWith("#") && !href.startsWith("#/")) return null;
-    try {
-      const absolute = new URL(link.href);
-      if (absolute.origin != window.location.origin) return null;
-      const home = new URL(`${bySPA.HOME_PATH.replace(/\/$/, "")}/`, document.baseURI);
-      const basePath = home.pathname.replace(/\/$/, "");
-      const insideHome = absolute.pathname === basePath || absolute.pathname.startsWith(home.pathname);
-      // Ordinary fragments belong to browser navigation or byCommon scrolling.
-      if (absolute.hash && !absolute.hash.startsWith("#/")) return null;
-      const candidate = bySPA.parseURL(`${absolute.pathname}${absolute.search}`).path;
-      if (!insideHome && (absolute.hash || !Object.prototype.hasOwnProperty.call(bySPA.ROUTES, candidate))) return null;
-      return hashToURL(absolute.hash) ?? `${insideHome ? absolute.pathname.slice(basePath.length) || "/" : absolute.pathname}${absolute.search}`;
-    } catch {
-      return null;
-    }
-  }
-
-  function updateSidebar(path) {
-    const $links = $("#bywr-sidebar .bywr-sidebar-options a.bywr-sidebar-option[href]");
-    if (!$links.length) return;
-    $links.removeClass("active");
-    // Server-rendered menus can identify the canonical link for an alias.
-    const $page = $links.filter('[aria-current="page"]');
-    if ($page.length) {
-      $page.addClass("active");
-      return;
-    }
-    $links
-      .filter(function () {
-        const url = linkURL(this);
-        return url && bySPA.parseURL(url).path === path;
-      })
-      .addClass("active");
-  }
-
   /**
    * Runs page/component lifecycle hooks after dynamic content is swapped.
    * @param {object} routing The loaded route data, including its navigationId.
@@ -381,17 +341,17 @@
   function afterLoad(routing) {
     if (typeof byCommon !== "undefined" && typeof byCommon.init === "function") byCommon.init();
     if (routing.navigationId !== bySPA.NAVIGATION_ID) return;
-    updateSidebar(routing.get.uri);
     if (routing.metadata) apply_route_metadata(routing.metadata);
     document.dispatchEvent(new CustomEvent("bySPA:load", { detail: routing }));
   }
 
   // ===== LIFECYCLE =====
   /**
-   * Initialize this component once using its current state and available dependencies.
-   * @returns {void}
+   * Wait for shared controls before the first fragment can run its scripts.
+   * @returns {Promise<void>}
    */
-  function init() {
+  async function init() {
+    if (global.byCommon?.ready) await global.byCommon.ready;
     // Log debug information if in development mode
     console.log("SPA_VERSION=", bySPA.VERSION);
     console.log("APP_VERSION=", bySPA.APP_VERSION);
@@ -408,8 +368,6 @@
       // ===== /SPA.JS/ ONLY =====
       console.log("ROUTER_MODE=", bySPA.ROUTER_MODE);
     }
-    // A dictionary can replace sidebar hrefs after the page has loaded.
-    $(document).on("byCommon:language.bySPA", () => updateSidebar(bySPA._GET.uri));
     // Handles the popstate event for navigating through browser history.
     $(window).on("popstate.bySPA", function (event) {
       const e = event.originalEvent || event;
@@ -422,7 +380,7 @@
     // Attaches click event handlers to links for SPA navigation.
     $(document).on("click", "a[href]", function (e) {
       if (e.defaultPrevented || (typeof e.isDefaultPrevented === "function" && e.isDefaultPrevented()) || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const nextURL = linkURL(this);
+      const nextURL = bySPA.linkURL(this);
       if (!nextURL) return;
       e.preventDefault();
       bySPA.load(nextURL);
@@ -456,6 +414,30 @@
   }
 
   // ===== PUBLIC API =====
+  /** Resolve an anchor to an application URL, or null for native browser navigation. */
+  bySPA.linkURL = function (link) {
+    const $link = $(link);
+    const target = $link.prop("target");
+    if ((target && target !== "_self") || $link.is('[download], [custom-folder="true"]')) return null;
+    const href = $link.attr("href");
+    if (!href || href.startsWith("javascript:")) return null;
+    if (href.startsWith("#") && !href.startsWith("#/")) return null;
+    try {
+      const absolute = new URL($link.prop("href"));
+      if (absolute.origin != window.location.origin) return null;
+      const home = new URL(homeDirectory(), document.baseURI);
+      const basePath = home.pathname.slice(0, -1);
+      const insideHome = absolute.pathname === basePath || absolute.pathname.startsWith(home.pathname);
+      // Ordinary fragments belong to browser navigation or byCommon scrolling.
+      if (absolute.hash && !absolute.hash.startsWith("#/")) return null;
+      const candidate = bySPA.parseURL(`${absolute.pathname}${absolute.search}`).path;
+      if (!insideHome && (absolute.hash || !Object.prototype.hasOwnProperty.call(bySPA.ROUTES, candidate))) return null;
+      return hashToURL(absolute.hash) ?? `${insideHome ? absolute.pathname.slice(basePath.length) || "/" : absolute.pathname}${absolute.search}`;
+    } catch {
+      return null;
+    }
+  };
+
   /**
    * Builds a static fragment URL while preserving query parameters already present in the route URI.
    * @param {string} path Fragment path, optionally containing a query string.
