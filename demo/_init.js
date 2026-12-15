@@ -15,7 +15,10 @@
  */
 (function (global) {
   // ===== INITIALIZATION =====
-  if (global.bySPA?.initialized) return;
+  global.bySPA = global.bySPA || {};
+  const bySPA = global.bySPA;
+  // Only _spa.js marks the runtime initialized after bootstrap and routing.
+  if (bySPA.initialized) return;
 
   // ===== APPLICATION PATH =====
   const currentScript = document.currentScript;
@@ -43,7 +46,7 @@
     byStorage.memory = Object.create(null);
     // Failed keys retain local authority until an explicit persistence operation succeeds.
     const localKeys = new Set();
-    byStorage.base = applicationURL.pathname.replace(/\/$/, "") || "/";
+    byStorage.base = applicationURL.pathname.slice(0, -1) || "/";
     byStorage.prefix = `bySPA:${byStorage.base}:`;
 
     /**
@@ -106,11 +109,6 @@
     byStorage.initialized = true;
   }
 
-  // ===== APPLICATION STATE =====
-  // Bootstrap populates this namespace; only _spa.js marks the runtime initialized.
-  global.bySPA = global.bySPA || {};
-  const bySPA = global.bySPA;
-
   // ===== FUNCTIONS =====
 
   /**
@@ -128,12 +126,13 @@
    * @return {string} Remaining path, or "." when the result is empty.
    */
   const dirname = (path) => {
-    return std_dir_separator(path).replace(/\/[^/]*$/, "") || ".";
+    const normalized = std_dir_separator(path);
+    const slash = normalized.lastIndexOf("/");
+    return (slash < 0 ? normalized : normalized.slice(0, slash)) || ".";
   };
 
-  // Check if we're on localhost for DEVbugging
-  const host = global.location.host || "";
-  const NOTENV_APP_ENV = /^(localhost|127\.0\.0\.1|\[::1\]|::1)(:\d+)?$/.test(host) ? "DEV" : "PROD";
+  // URL.hostname excludes the port and keeps brackets around IPv6 literals.
+  const NOTENV_APP_ENV = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(global.location.href).hostname) ? "DEV" : "PROD";
 
   /*
    * Initializes the path values that _init.php normally calculates from

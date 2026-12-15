@@ -17,7 +17,7 @@
   // ===== INITIALIZATION =====
   global.bySPA = global.bySPA || {};
   const bySPA = global.bySPA;
-  if (bySPA?.initialized) return;
+  if (bySPA.initialized) return;
 
   /*
    * === /spa.js/ only: browser helpers replacing PHP globals/rewrite rules ===
@@ -46,7 +46,7 @@
    */
   function normalizeURI(uri) {
     uri = typeof uri === "string" ? uri : "/";
-    if (!uri.startsWith("/")) uri = `/${uri.replace(/^\/+/, "")}`;
+    if (!uri.startsWith("/")) uri = "/" + uri;
     while (uri.length > 1 && uri.endsWith("/")) uri = uri.substring(0, uri.length - 1);
     return uri;
   }
@@ -134,7 +134,8 @@
    * @returns {string} Mount URL without its final slash.
    */
   function getHomePath() {
-    return String(bySPA.HOME_PATH || byStorage.getItem("HOME_PATH") || global.location.origin).replace(/\/$/, "");
+    const home = String(bySPA.HOME_PATH || byStorage.getItem("HOME_PATH") || global.location.origin);
+    return home.endsWith("/") ? home.slice(0, -1) : home;
   }
 
   /**
@@ -143,6 +144,7 @@
    * @returns {string} Browser destination URL.
    */
   function homePathURL(path) {
+    // Recognize an explicit URL scheme and authority before prefixing a local route.
     if (/^[a-z][a-z0-9+.-]*:\/\//i.test(path)) return path;
     path = String(path || "");
     return `${getHomePath()}${path.startsWith("/") ? path : `/${path}`}`;
@@ -161,10 +163,10 @@
     if (hashURI) return hashURI;
 
     const homeURL = new URL(`${getHomePath()}/`, global.location.href);
-    const homePath = homeURL.pathname.replace(/\/$/, "");
+    const homePath = homeURL.pathname.slice(0, -1);
     if (homePath && locationURL.pathname.startsWith(homePath)) {
       const relativePath = locationURL.pathname.slice(homePath.length) || "/";
-      if (global.location.protocol === "file:" && /^\/index\.html?$/i.test(relativePath)) return "/";
+      if (global.location.protocol === "file:" && ["/index.html", "/index.htm"].includes(relativePath.toLowerCase())) return "/";
       return relativePath;
     }
     if (global.location.protocol === "file:") return "/";
@@ -219,8 +221,7 @@
   function initRouter() {
     // The PHP rewrite rule is replaced here by reading the current browser URL.
     const locationURL = new URL(global.location.href);
-    const host = global.location.host || "";
-    const notEnvAppEnv = /^(localhost|127\.0\.0\.1|\[::1\]|::1)(:\d+)?$/.test(host) ? "DEV" : "PROD";
+    const notEnvAppEnv = ["localhost", "127.0.0.1", "[::1]"].includes(locationURL.hostname) ? "DEV" : "PROD";
     const appEnv = bySPA.APP_ENV || byStorage.getItem("APP_ENV") || notEnvAppEnv;
     const appVersion = bySPA.APP_VERSION || byStorage.getItem("APP_VERSION") || "0.1by";
     const routerMode = bySPA.ROUTER_MODE || byStorage.getItem("ROUTER_MODE") || "hash";

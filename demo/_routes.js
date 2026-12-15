@@ -7,8 +7,10 @@
  */
 
 (function (global) {
+  // ===== INITIALIZATION =====
   global.bySPA = global.bySPA || {};
   const bySPA = global.bySPA;
+  if (bySPA.initialized) return;
 
   // ===== ROUTE NAMES =====
   // URIs

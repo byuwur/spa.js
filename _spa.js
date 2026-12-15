@@ -17,9 +17,9 @@
   // ===== INITIALIZATION =====
   global.bySPA = global.bySPA || {};
   const bySPA = global.bySPA;
-  if (bySPA?.initialized) return;
-  if (typeof jQuery === "undefined" && !global.jQuery) return console.error("Init _spa.js FAILED. No jQuery found.");
+  if (bySPA.initialized) return;
   const $ = global.jQuery;
+  if (typeof $ !== "function") return console.error("Init _spa.js FAILED. No jQuery found.");
 
   // ===== METADATA =====
   bySPA.VERSION = "22"; // 2026-12-12
@@ -67,7 +67,7 @@
   }
 
   function browserURL(url) {
-    const base = String(bySPA.HOME_PATH || "").replace(/\/$/, "");
+    const base = homeDirectory().slice(0, -1);
     const routeURL = bySPA.parseURL(url).url;
     if (window.location.protocol === "file:") return `#${routeURL}`;
     return bySPA.ROUTER_MODE !== "path" ? `${base}/#${routeURL}` : `${base}${routeURL}`;
@@ -139,6 +139,7 @@
    */
   async function setHTML(target, html, navigationId, replaceDocument = false, isCurrent = () => navigationId === bySPA.NAVIGATION_ID) {
     if (!isCurrent()) return null;
+    // Keep scripts inert until their turn. jQuery HTML insertion would execute them immediately.
     let root;
     if (replaceDocument) {
       target.innerHTML = html;
@@ -440,6 +441,12 @@
     });
   }
 
+  /** Keep relative requests inside the application directory, including nested deployments. */
+  function homeDirectory() {
+    const home = String(bySPA.HOME_PATH || window.location.origin);
+    return home.endsWith("/") ? home : home + "/";
+  }
+
   // ===== PUBLIC API =====
   /**
    * Builds a static fragment URL while preserving query parameters already present in the route URI.
@@ -448,8 +455,9 @@
    * @return {string} Absolute request URL, safe for nested deployments.
    */
   bySPA.buildRequestURL = function (path, get = {}) {
-    const base = `${String(bySPA.HOME_PATH || window.location.origin).replace(/\/$/, "")}/`;
+    const base = homeDirectory();
     const requestPath = String(path || "/null");
+    // Strip all leading slashes so a relative route cannot switch hosts or escape the mount.
     const target = /^[a-z][a-z0-9+.-]*:\/\//i.test(requestPath) ? new URL(requestPath) : new URL(requestPath.replace(/^\/+/, ""), base);
     const search = new URLSearchParams(target.search);
     Object.entries(get || {}).forEach(function ([key, value]) {
@@ -484,7 +492,7 @@
     const queryInput = queryIndex < 0 ? "" : uri.slice(queryIndex + 1);
     // Ensure the URI starts with a "/" and doesn't end with one
     let pathUri = pathInput || "/";
-    if (!pathUri.startsWith("/")) pathUri = `/${pathUri.replace(/^\/+/, "")}`;
+    if (!pathUri.startsWith("/")) pathUri = "/" + pathUri;
     while (pathUri.length > 1 && pathUri.endsWith("/")) pathUri = pathUri.substring(0, pathUri.length - 1);
     const query = Object.fromEntries(new URLSearchParams(queryInput));
     const url = `${pathUri}${queryInput ? `?${queryInput}` : ""}`;
