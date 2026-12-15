@@ -245,7 +245,8 @@
     bySPA.HISTORY_PATH[bySPA.HISTORY_INDEX] = url;
     // ===== /SPA.JS/ ONLY: HASH/FILE HISTORY INSTEAD OF THE PHP PATH URL =====
     if (window.location.protocol === "file:") return fileHistory(url, true);
-    history.replaceState({ index: bySPA.HISTORY_INDEX, url }, "", browserURL(url));
+    const section = bySPA.ROUTER_MODE === "path" && bySPA.NAVIGATION_ID === 1 && !window.location.hash.startsWith("#/") ? window.location.hash : "";
+    history.replaceState({ index: bySPA.HISTORY_INDEX, url }, "", browserURL(url) + section);
   }
 
   /**
