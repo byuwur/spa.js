@@ -15,13 +15,14 @@
  */
 (function (global) {
   // ===== INITIALIZATION =====
-  if (global.bySPA?.setLanguage?.initialized) return;
-  if (typeof jQuery === "undefined" && !global.jQuery) return console.error("Init _lang.js FAILED. No jQuery found.");
-  const $ = global.jQuery;
-  global.byCommon = global.byCommon || {};
   global.bySPA = global.bySPA || {};
-  const byCommon = global.byCommon;
   const bySPA = global.bySPA;
+  if (bySPA.setLanguage?.initialized) return;
+  const $ = global.jQuery;
+  if (typeof $ !== "function") return console.error("Init _lang.js FAILED. No jQuery found.");
+
+  global.byCommon = global.byCommon || {};
+  const byCommon = global.byCommon;
 
   // ===== DEFAULTS =====
   // Common selectors
@@ -88,7 +89,8 @@
     lang = byCommon.setLanguage(lang);
     if (byCommon.LANG_CACHE[lang]) return byCommon.LANG_CACHE[lang];
     const path = `${byCommon.LANG_PATH}/${lang}.json`;
-    const url = typeof bySPA.buildRequestURL === "function" ? bySPA.buildRequestURL(path) : `${String(bySPA.HOME_PATH || "").replace(/\/$/, "")}${path}`;
+    const home = String(bySPA.HOME_PATH || "");
+    const url = typeof bySPA.buildRequestURL === "function" ? bySPA.buildRequestURL(path) : (home.endsWith("/") ? home.slice(0, -1) : home) + path;
     const strings = await $.ajax({
       url,
       type: "GET",

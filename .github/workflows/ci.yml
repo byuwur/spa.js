@@ -40,6 +40,9 @@ jobs:
           node --check _transitions.js
           node --check _functions.js
           node --check _common.js
+          node --check _accessibility.js
+          node --check _sidebar.js
+          node --check _privacy.js
           node --check _init.js
           node --check _router.js
           node --check _spa.js
