@@ -2,7 +2,7 @@
  * File: __tests__/runtime.test.js
  * Desc: Checks routing, storage and runtime helpers for spa.js.
  * Deps: node:test, node:assert/strict, node:fs, node:path, node:vm, bySPA.
- * Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+ * Copyright (c) 2026 Andrés Trujillo [Mateus] @byUwUr
  */
 
 const test = require("node:test");

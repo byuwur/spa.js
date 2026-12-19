@@ -3,7 +3,7 @@
  * File: _init.js
  * Desc: Initializes the application-specific SPA environment, paths, storage, and runtime state. (MUST load before routes and the SPA runtime)
  * Deps: none
- * Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+ * Copyright (c) 2026 Andrés Trujillo [Mateus] @byUwUr
  */
 
 /**
@@ -30,7 +30,7 @@
    * File: _storage.js
    * Desc: Manages the Single Page Application (SPA) storage.
    * Deps: none
-   * Copyright (c) 2026 Andrés Trujillo [Mateus] byUwUr
+   * Copyright (c) 2026 Andrés Trujillo [Mateus] @byUwUr
    */
 
   /**
