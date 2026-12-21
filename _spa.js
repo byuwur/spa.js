@@ -41,8 +41,7 @@
   bySPA.HISTORY_PATH = [];
   bySPA.NAVIGATION_ID = 0;
 
-  // These properties can be previously initialized to be overriden
-  bySPA.REQUEST_TIMEOUT = bySPA.REQUEST_TIMEOUT || 30000;
+  bySPA.REQUEST_TIMEOUT ??= 30000;
   const componentRequests = new WeakMap();
   let fileNavigation = false; // Flags if you come from a FILE route
   let errorNavigation = false; // A replaced document needs a clean runtime on Back.
@@ -98,15 +97,7 @@
    * @returns {void}
    */
   function renderFileProtocolNotice() {
-    if (!$("#spa-content").length)
-      $("body").append(
-        $(
-          /* HTML */ `
-            <main></main>
-          `,
-          { id: "spa-content" }
-        )
-      );
+    if (!$("#spa-content").length) $("<main>", { id: "spa-content" }).appendTo("body");
     $("#spa-content").html(/* HTML */ `
       <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;background:#0007;color:#fee;">
         <div style="max-width:42rem;">
@@ -156,37 +147,30 @@
     });
     if (!replaceDocument) target.replaceChildren(root);
 
-    for (const item of scripts) {
+    for (const { script: original, placeholder } of scripts) {
       // Script failure -> continue. Stale navigation -> stop.
-      if (!isCurrent() || !item.placeholder.isConnected) return null;
+      if (!isCurrent() || !placeholder.isConnected) return null;
       const script = document.createElement("script");
-      for (const attr of item.script.attributes) script.setAttribute(attr.name, attr.value);
-      script.textContent = item.script.textContent;
-      const hasSource = item.script.hasAttribute("src");
-      const isModule = (item.script.getAttribute("type") || "").trim().toLowerCase() === "module";
-      const waitForScript = hasSource || isModule;
+      for (const attr of original.attributes) script.setAttribute(attr.name, attr.value);
+      script.textContent = original.textContent;
+      const hasSource = original.hasAttribute("src");
+      const isModule = (original.getAttribute("type") || "").trim().toLowerCase() === "module";
       let settled;
-      if (waitForScript)
-        settled = new Promise(function (resolve) {
-          const finish = function (failed) {
-            script.removeEventListener("load", loaded);
-            script.removeEventListener("error", failedToLoad);
-            if (failed && hasSource && isCurrent()) console.error(`SPA fragment script failed to load: ${script.src || item.script.getAttribute("src")}`);
+      if (hasSource || isModule) {
+        settled = new Promise((resolve) => {
+          const finish = (event) => {
+            script.removeEventListener("load", finish);
+            script.removeEventListener("error", finish);
+            if (event.type === "error" && hasSource && isCurrent()) console.error(`SPA fragment script failed to load: ${script.src || original.getAttribute("src")}`);
             resolve();
           };
-          const loaded = function () {
-            finish(false);
-          };
-          const failedToLoad = function () {
-            finish(true);
-          };
-          script.addEventListener("load", loaded, { once: true });
-          script.addEventListener("error", failedToLoad, { once: true });
+          script.addEventListener("load", finish);
+          script.addEventListener("error", finish);
         });
-
-      item.placeholder.replaceWith(script);
+      }
+      placeholder.replaceWith(script);
       // Explicit async external scripts keep independent timing and do not delay the route.
-      if (waitForScript && !(hasSource && item.script.hasAttribute("async"))) await settled;
+      if (settled && !(hasSource && original.hasAttribute("async"))) await settled;
     }
     return isCurrent() ? html : null;
   }
@@ -197,23 +181,10 @@
   function hideLoader() {
     const loader = $("#spa-loader");
     const duration = byCommon.GLOBAL_TRANSITION_DURATION;
-    if (!loader.length || !duration || $("html").hasClass("no-motion")) return loader.hide();
+    if (!duration || $("html").hasClass("no-motion") || typeof loader[0]?.animate !== "function") return loader.hide();
     const easing = loader.css("--transition-timing") || "ease-in-out";
     loaderFade = loader[0].animate({ opacity: [1, 0] }, { duration, easing });
     loaderFade.onfinish = () => loader.hide();
-  }
-
-  /**
-   * Updates local route variables in memory.
-   * @param {object} state The current route state.
-   * @returns {Object}
-   */
-  function setRouteState(state = {}) {
-    bySPA.URI = state.path ?? bySPA.URI;
-    bySPA.URL = state.url ?? bySPA.URL;
-    bySPA._GET = state.get ?? bySPA._GET ?? {};
-    bySPA._POST = state.post ?? bySPA._POST ?? {};
-    return state;
   }
 
   function queryFromURL(url) {
@@ -250,65 +221,13 @@
   }
 
   /**
-   * Validates if the querySelector input is valid for use
-   * @param {string} selector The querySelector string to validate.
-   * @return {boolean} Validity of the selector input
-   */
-  function validateQuerySelector(selector) {
-    try {
-      document.querySelector(selector);
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  /**
-   * Parses a querySelector and creates a corresponding jQuery element.
-   * @param {string} selector The querySelector string to parse. It supports tag name, ID, classes and attr.
-   * @return {jQuery|false} Created element, or false when the selector is invalid.
-   */
-  function parseQuerySelector(selector) {
-    if (!validateQuerySelector(selector)) return false;
-    // Extract the tag, ID, classes and single-quoted attributes used to build a missing component element.
-    const tag = selector.match(/^[a-z]+/i);
-    const id = selector.match(/#[a-zA-Z0-9-_]+/);
-    const classes = selector.match(/\.[a-zA-Z0-9-_]+/g);
-    const attr = [...selector.matchAll(/\[([a-zA-Z0-9-_]+)='([^']*)'\]/g)];
-
-    const _tag = tag ? tag[0] : "div";
-    const $el = $(`<${_tag}>`);
-
-    if (id) $el.attr("id", id[0].slice(1));
-    if (classes) $el.addClass(classes.map((cls) => cls.slice(1)).join(" "));
-    attr.forEach((a) => $el.attr(a[1], a[2]));
-    return $el;
-  }
-
-  /**
-   * Validates the ID of a querySelector to check in a element with that ID exists
-   * @param {string} selector The querySelector string to validate.
-   * @return {number|false} Matching element count, or false when the selector has no ID.
-   */
-  function componentIdExists(selector) {
-    const id = selector.match(/#[a-zA-Z0-9-_]+/);
-    if (!id) {
-      console.warn(`Insert a valid ID to search if a component exists...`);
-      return false;
-    }
-    return $(id[0]).length;
-  }
-
-  /**
    * Routes the given URI within the SPA, managing state and navigation.
    * Route GET values override /$/ parameters, which override ordinary query values.
    * @param {string} [uri="/"] Application URI to resolve.
    * @return {Object|null} Resolved route/state data, or null for an unknown path.
    */
   function routeURL(uri = "/") {
-    // Parse the URI into path and parameters
     const { path, params, query, url } = bySPA.parseURL(uri);
-    // Check if the path exists in the defined routes
     if (!Object.prototype.propertyIsEnumerable.call(bySPA.ROUTES, path)) return null;
     const route = bySPA.ROUTES[path] ?? {};
     // ===== /SPA.JS/ ONLY: PRESERVE ROUTE URI QUERY STRINGS AND LANGUAGE GET HOOKS =====
@@ -324,7 +243,10 @@
       const current = bySPA._GET.uri || bySPA.URI;
       get.uri = bySPA.ROUTES[current]?.URI ? current : "/";
     }
-    setRouteState({ path, url, get, post });
+    bySPA.URI = path;
+    bySPA.URL = url;
+    bySPA._GET = get;
+    bySPA._POST = post;
     const page = bySPA.ROUTES[get.uri];
     return { path, url, uri: page?.URI, file: route.FILE, get, post, component: route.COMPONENT, metadata: route.METADATA ?? page?.METADATA };
   }
@@ -348,7 +270,6 @@
    */
   async function init() {
     if (global.byCommon?.ready) await global.byCommon.ready;
-    // Log debug information if in development mode
     console.log("SPA_VERSION=", bySPA.VERSION);
     console.log("APP_VERSION=", bySPA.APP_VERSION);
     if (bySPA.APP_ENV === "DEV") {
@@ -579,20 +500,33 @@
    */
   bySPA.reloadComponent = function (component, file, get, post, navigationId = bySPA.NAVIGATION_ID) {
     if (navigationId !== bySPA.NAVIGATION_ID) return;
-    if (!component.includes("#")) return console.warn(`Can't use Component: ID${bySPA.APP_ENV === "DEV" ? ` ${component}` : ""} isn't valid`);
-    if (!validateQuerySelector(component)) return console.warn(`Can't use Component: ${bySPA.APP_ENV === "DEV" ? component : ""} isn't valid`);
-    if (!componentIdExists(component)) {
-      console.warn(`Component ${bySPA.APP_ENV === "DEV" ? `(${component})` : " "} missing. Creating and appending to the body...`);
-      if ($("#spa-content").length) $(parseQuerySelector(component)).insertBefore("#spa-content");
-      else $("body").append(parseQuerySelector(component));
+    // A component keeps its identity by ID even when its classes or attributes change.
+    // Attribute values can contain dots and hashes of their own.
+    const selector = component.replace(/\[[^\]]*\]/g, "");
+    const id = selector.match(/#([\w-]+)/)?.[1];
+    if (!id) return console.warn(`Can't use Component: ID${bySPA.APP_ENV === "DEV" ? ` ${component}` : ""} isn't valid`);
+    try {
+      document.querySelector(component);
+    } catch {
+      return console.warn(`Can't use Component: ${bySPA.APP_ENV === "DEV" ? component : ""} isn't valid`);
     }
-    // If there's a component, extract the ID
-    const componentId = component.match(/#[a-zA-Z0-9-_]+/)[0];
-    const target = $(componentId)[0];
+
+    let slot = $(`#${id}`);
+    if (!slot.length) {
+      console.warn(`Component ${bySPA.APP_ENV === "DEV" ? `(${component})` : " "} missing. Creating and appending to the body...`);
+      // Missing slots support a tag, classes and single-quoted attributes.
+      const tag = selector.match(/^[a-z]+/i)?.[0] ?? "div";
+      slot = $(`<${tag}>`).attr("id", id);
+      for (const [, name] of selector.matchAll(/\.([\w-]+)/g)) slot.addClass(name);
+      for (const [, name, value] of component.matchAll(/\[([\w-]+)='([^']*)'\]/g)) slot.attr(name, value);
+      if ($("#spa-content").length) slot.insertBefore("#spa-content");
+      else $("body").append(slot);
+    }
+    const target = slot[0];
     const request = (componentRequests.get(target) || 0) + 1;
     componentRequests.set(target, request);
     const isCurrent = () => navigationId === bySPA.NAVIGATION_ID && componentRequests.get(target) === request && target.isConnected;
-    if (!file || file == "null") return $(target).html("");
+    if (!file || file === "null") return slot.empty();
     return $.ajax({
       url: bySPA.buildRequestURL(file, { ...get, uri: false }),
       // ===== /SPA.JS/ ONLY: GET BY DEFAULT FOR STATIC NATURE =====
@@ -608,7 +542,7 @@
       .catch(function (xhr, status, error) {
         if (!isCurrent()) return null;
         console.warn(`Error (component): ${xhr?.status} ${status} ${error}`, bySPA.APP_ENV == "DEV" ? xhr : "");
-        $(target).html("");
+        slot.empty();
         return null;
       });
   };
@@ -653,7 +587,7 @@
     }
     if (historyMode.push) historyPush(`${url}`);
     if (historyMode.replace) historyReplace(`${url}`);
-    $("#spa-content").html("");
+    $("#spa-content").empty();
     // ===== /SPA.JS/ ONLY: BROWSERS BLOCK AJAX FRAGMENT LOADING FROM FILE:// =====
     if (window.location.protocol === "file:") {
       renderFileProtocolNotice();
@@ -662,23 +596,13 @@
     if (bySPA.APP_ENV === "DEV") console.log("routeURL(): PATH=", path, "; URI=", uri, "; FILE=", file, "; _GET=", get, "; _POST=", post, "; COMPONENT=", component);
     // If the SPA container is missing, create the element
     if (!$("#spa-content").length) {
-      // Checks for reloadComponent to continue, if not: reload completely
       if (!bySPA.reloadComponent) return window.location.reload();
       console.warn("Main Component (main#spa-content) missing. Creating and appending to the body...");
-      $("body").append(
-        $(
-          /* HTML */ `
-            <main></main>
-          `,
-          {
-            id: "spa-content"
-          }
-        )
-      );
+      $("<main>", { id: "spa-content" }).appendTo("body");
     }
     // Reload each component associated with the route
     const componentLoads = [];
-    for (let key in component || {}) componentLoads.push(bySPA.reloadComponent(key, component[key], get, post, navigationId));
+    for (const key in component || {}) componentLoads.push(bySPA.reloadComponent(key, component[key], get, post, navigationId));
     // Observe failures immediately while the page request and scripts continue independently.
     const componentsReady = Promise.allSettled(componentLoads);
     // Retrieve the page data
