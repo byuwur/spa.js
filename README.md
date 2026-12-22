@@ -277,6 +277,7 @@ Choose **Work** to mark the current link, then use **Menu** to pin or collapse t
 - **State.** The toggle updates `aria-expanded` and hidden content becomes `inert`. The `SidebarExpand` cookie remembers a collapsed menu. An optional `#bywr-sidebar-hidden` previews it on hover. On phones the collapsed bar reserves space above or below the page.
 - **Keyboard.** Use Enter or Space on the menu button. While the sidebar fills the screen, Tab and Shift+Tab cycle through its controls and the accessibility tools. Escape closes the active flyout or the sidebar and returns focus to its button.
 - **Selectors.** Set `bySidebar.SIDEBAR_ID`, `SIDEBAR_TOGGLE_ID`, `SIDEBAR_HIDDEN_ID` and `APP_CONTAINER_SELECTOR` on `bySidebar` before initialization. Move any old selector settings from `byCommon`. Call `bySidebar.init()` again for replacement markup or `bySidebar.updatePage()` after editing links in place.
+- **Refresh sections.** Give each direct `.bywr-sidebar-content` child an ID. Pass trusted, script-free sections with the same IDs to `bySidebar.refresh(html)`. It replaces their contents together, uses `byTransition` when loaded, rebinds the controls and keeps the sidebar frame. It returns `false` without updating if no sections match or a requested ID is missing or repeated.
 - **Selection.** An explicit `aria-current="page"` or `"location"` wins. Standalone links match the current path and fragment. Routed links match the route path, ignoring the query and `/$/` parameters. A single alias with the same page URI can match `/home` to `/`. The sidebar sets `.active` and `aria-current="page"`. [Section tracking](#section-links) also works outside the sidebar.
 - **Submenus.** Use a Bootstrap button with `type="button"`, `data-bs-toggle="collapse"`, `aria-controls="topics"` and `data-bs-target="#topics"` for a panel with `id="topics" class="collapse"`. Give nested panels unique IDs. Add `data-by-submenu="flyout"` to open beside the trigger above `48rem` in browsers with popovers and CSS anchor positioning. Full-width sidebars always use inline accordions. Leaving a hover preview closes its flyouts. Without the jQuery Collapse plugin, links stay visible and the triggers are disabled. Call `bySidebar.initSubmenus()` after loading the plugin or adding buttons.
 - **Branding.** With `_common.css`, use a sized `<div class="has-background-contain" role="img" data-sidebar-logo="Site name"></div>` and set its `background-image` in CSS. Use `<strong class="wordmark">SPA<span>.js</span></strong>` inside `.bywr-sidebar-header` as in the [demo sidebar](demo/sidebar.html). In a routed app, `<small data-sidebar-version></small>` shows available versions such as `app: v1.2.3 · spa: v24`. It omits an empty or default `bySPA.APP_VERSION`.
@@ -365,6 +366,13 @@ Since v14, `_var.js` is `_init.js`; update old imports. No compatibility alias e
 
 ## Navigation
 
+SPA v24 requires two containers in the application shell. The router creates either one if missing. An empty navigation container stays hidden and makes no request of its own.
+
+```html
+<nav id="spa-nav"></nav>
+<main id="spa-content"></main>
+```
+
 - Fragments use GET. Route values override `/$/` parameters, which override queries; `DATA` overrides the legacy `POST` alias from initial routing onward.
 - Missing explicit initial routes fail normally; saved routes cannot replace them. An absent route resolves to `/`. Only the first `?` separates path/query. Route objects keep the last duplicate value; `get_url_param()` keeps the first and prefers document queries over hash queries.
 - Navigation emits `bySPA:before-unload`, then one `bySPA:load` or `bySPA:error`. Error details are `{ navigationId, url, status, error }`; status `0` means no transport status. `bySPA.REQUEST_TIMEOUT` defaults to 30 seconds.
@@ -375,6 +383,16 @@ Since v14, `_var.js` is `_init.js`; update old imports. No compatibility alias e
 Fragments and translations are trusted application content; sanitize untrusted input. Ordered external/inline scripts, `defer`, and modules retain source order and attributes; explicit external `async` scripts run independently. Failures log and continue; stale fragments stop. `bySPA:load` waits for ordered page/component scripts. Sequencing uses `async`/`await`; public requests retain jQuery promises.
 
 Error pages replace the document; Back reloads a clean runtime, even while their scripts load. Set `bySPA.ERROR_PATH` before `_spa.js` to override the first candidate. Defaults try `HOME_PATH/_error.html`, `HOME_PATH/spa.js/_error.html`, then `HOME_PATH/../_error.html`; exhaustion stops without recursion.
+
+### Persistent components
+
+Persistence is optional. Add `data-spa-persist` to a component container to keep its DOM and scripts mounted across routes using the same file and language. On `#spa-nav`, the value `above-loader` keeps the sidebar above the loader and below accessibility tools until the fade finishes.
+
+```html
+<nav id="spa-nav" data-spa-persist="above-loader"></nav>
+```
+
+Ordinary page parameters do not invalidate a persistent component. Use this only for independent content. Call `bySPA.reloadComponent()` with the selector and file to force a refresh when application state changes. Set the route's `"nav#spa-nav"` component to `""` to clear it on public pages or logout. Omitting the slot leaves it untouched.
 
 ### Page scripts
 
