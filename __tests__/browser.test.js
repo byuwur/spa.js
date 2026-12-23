@@ -326,6 +326,16 @@ async function openApp(route = "/known", options = {}) {
   return page;
 }
 
+test("navigation preserves a dollar value and subsequent path parameters", async (t) => {
+  const page = await openApp();
+  t.after(() => page.close());
+  const values = await page.evaluate(async () => {
+    await bySPA.load("/known/$/currency/$/id/42?id=1");
+    return [bySPA._GET.currency, bySPA._GET.id];
+  });
+  assert.deepEqual(values, ["$", "42"]);
+});
+
 test("sidebar selection follows the loaded route and respects the app's current page", async (t) => {
   const page = await openApp();
   t.after(() => page.close());
