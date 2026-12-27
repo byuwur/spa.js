@@ -55,18 +55,16 @@
       <span data-sidebar="language"></span>
     </button>
     <div id="lang-drop" class="accordion-collapse collapse bg-dark-transparent" data-bs-parent="#bywr-sidebar">
-      <div class="d-flex flex-row">
-        <a class="bywr-sidebar-option" href="#/es" data-sidebar-language="es">
-          <div class="inline-logo has-background-contain" aria-hidden="true" style="background-image: url(&quot;img/co.svg&quot;)"></div>
-          ES
-          <i class="fas fa-angle-right ms-auto"></i>
-        </a>
-        <a class="bywr-sidebar-option" href="#/en" data-sidebar-language="en">
-          <div class="inline-logo has-background-contain" aria-hidden="true" style="background-image: url(&quot;img/gb.svg&quot;)"></div>
-          EN
-          <i class="fas fa-angle-right ms-auto"></i>
-        </a>
-      </div>
+      <a class="bywr-sidebar-option" href="#/es" data-sidebar-language="es">
+        <div class="inline-logo has-background-contain" aria-hidden="true" style="background-image: url(&quot;img/co.svg&quot;)"></div>
+        ES
+        <i class="fas fa-angle-right ms-auto"></i>
+      </a>
+      <a class="bywr-sidebar-option" href="#/en" data-sidebar-language="en">
+        <div class="inline-logo has-background-contain" aria-hidden="true" style="background-image: url(&quot;img/gb.svg&quot;)"></div>
+        EN
+        <i class="fas fa-angle-right ms-auto"></i>
+      </a>
     </div>
     <p class="m-0 p-2 border-top" style="font-size: 0.75rem">
       &copy;
@@ -90,13 +88,3 @@
     <div class="navbar-brand has-background-contain mt-auto" role="img" data-sidebar-logo="SPA.js" style="height: 3rem; width: 3rem; background-image: url(&quot;../img/byuwur.png&quot;)"></div>
   </div>
 </nav>
-<script>
-  /*
-   * Keep fragment-local declarations inside this callback.
-   * SPA routes execute in the same document, so top-level const/let bindings
-   * remain declared and cause redeclaration errors when a fragment loads again.
-   */
-  $(() => {
-    $("#current-year").html(new Date().getFullYear());
-  });
-</script>
